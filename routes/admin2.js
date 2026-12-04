@@ -5,6 +5,7 @@ const fs = require('fs');
 const multer = require('multer');
 const { db, getSetting, setSetting, UPLOAD_DIR } = require('../lib/db');
 const { num, colorOk } = require('../lib/data');
+const mail = require('../lib/mail');
 const { html, page, errorPage, fmtDateTime, fmtDate, embedFor } = require('../lib/views');
 
 module.exports = function (r, { money, bad, okTo, str, emailOk, CURRENCIES }) {
@@ -433,14 +434,30 @@ module.exports = function (r, { money, bad, okTo, str, emailOk, CURRENCIES }) {
         <div class="field"><label for="tw">WhatsApp (com código do país, só números)</label><input id="tw" name="tutor_whatsapp" type="text" inputmode="tel" maxlength="30" value="${getSetting('tutor_whatsapp', '')}" placeholder="595981123456"></div>
         <div class="field"><label for="tp">Telefone para mostrar (opcional)</label><input id="tp" name="tutor_phone" type="text" maxlength="40" value="${getSetting('tutor_phone', '')}" placeholder="+595 981 123 456"></div>
         <div class="field"><label for="te">E-mail do tutor</label><input id="te" name="tutor_email" type="email" maxlength="120" value="${getSetting('tutor_email', '')}"></div>
-        <button class="btn primary" type="submit">Salvar</button></form></div>`,
+        <h2 style="margin-top:22px">Certificado em PDF</h2>
+        <div class="grid2"><div class="field"><label for="sn">Nome de quem assina</label><input id="sn" name="signer_name" type="text" maxlength="100" value="${getSetting('signer_name', '')}"></div>
+        <div class="field"><label for="st">Cargo</label><input id="st" name="signer_title" type="text" maxlength="100" value="${getSetting('signer_title', '')}" placeholder="Diretor Académico"></div></div>
+        <h2 style="margin-top:22px">E-mails automáticos</h2>
+        <p class="muted small">Estado do envio (SMTP): ${mail.enabled() ? html`<span class="badge ok">configurado</span>` : html`<span class="badge warn">não configurado</span>`}${mail.enabled() ? '' : ' — veja o README (variáveis SMTP_*). Sem isto, a recuperação de senha por e-mail fica desligada e use o link manual na ficha do aluno.'}</p>
+        <div class="field"><label for="ne">E-mail da equipa para avisos (novos pedidos de matrícula)</label><input id="ne" name="notify_email" type="email" maxlength="120" value="${getSetting('notify_email', '')}"></div>
+        <button class="btn primary" type="submit">Salvar</button></form>
+        ${mail.enabled() ? html`<form method="post" action="/admin/configuracoes/teste-email" style="margin-top:12px"><button class="btn" type="submit">Enviar e-mail de teste</button></form>` : ''}</div>`,
     }));
+  });
+
+  r.post('/configuracoes/teste-email', async (req, res) => {
+    const to = getSetting('notify_email', '') || req.user.email;
+    const sent = await mail.send({ to, subject: 'Teste de e-mail', text: 'Se recebeu esta mensagem, o envio de e-mails da plataforma está a funcionar.' });
+    if (sent) okTo(res, '/admin/configuracoes', 'E-mail de teste enviado para ' + to); else bad(res, '/admin/configuracoes', 'Falhou o envio. Confira as variáveis SMTP.');
   });
 
   r.post('/configuracoes', (req, res) => {
     const b = req.body || {};
     setSetting('platform_name', str(b.platform_name, 80) || 'Academia Unicert Global');
     setSetting('support_contact', str(b.support_contact, 200));
+    setSetting('notify_email', emailOk(str(b.notify_email, 120)) ? str(b.notify_email, 120) : '');
+    setSetting('signer_name', str(b.signer_name, 100));
+    setSetting('signer_title', str(b.signer_title, 100));
     setSetting('tutor_name', str(b.tutor_name, 100));
     setSetting('tutor_whatsapp', str(b.tutor_whatsapp, 30).replace(/[^\d]/g, ''));
     setSetting('tutor_phone', str(b.tutor_phone, 40));

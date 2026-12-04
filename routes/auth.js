@@ -26,7 +26,7 @@ r.get('/login', (req, res) => {
         <div class="field"><label for="password">${req.t('login.password')}</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
         <button class="btn primary" type="submit">${req.t('login.title')}</button>
       </form>
-      <p style="margin-top:18px"><a href="/matricula">${req.t('login.enroll')}</a><br><a href="/verificar">${req.t('login.verify')}</a></p>
+      <p style="margin-top:18px"><a href="/esqueci">${req.t('rec.link')}</a><br><a href="/matricula">${req.t('login.enroll')}</a><br><a href="/verificar">${req.t('login.verify')}</a></p>
     </div>`,
   }));
 });

@@ -1,5 +1,7 @@
 'use strict';
 const express = require('express');
+const mail = require('../lib/mail');
+const { getSetting } = require('../lib/db');
 const { db } = require('../lib/db');
 const { num } = require('../lib/data');
 const { html, page } = require('../lib/views');
@@ -61,6 +63,11 @@ r.post('/matricula', (req, res) => {
   hits.get(req.ip).push(Date.now());
   db.prepare('INSERT INTO enrollment_requests(name,email,phone,country,profession,courses,message,lang) VALUES(?,?,?,?,?,?,?,?)')
     .run(name, email, phone, country, clip(b.profession, 120), JSON.stringify(valid), clip(b.message, 1000), req.lang);
+  const notify = getSetting('notify_email', '') || process.env.NOTIFY_EMAIL || '';
+  if (notify && mail.enabled()) {
+    const base = (process.env.BASE_URL || `${req.protocol}://${req.headers.host}`).replace(/\/$/, '');
+    mail.send({ to: notify, subject: `Novo pedido de matrícula: ${name}`, text: `${name}\n${email} · ${phone} · ${country}\n\nAbrir: ${base}/admin/matriculas` });
+  }
   res.redirect('/matricula/enviada');
 });
 

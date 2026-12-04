@@ -29,7 +29,7 @@ function rows(rg, courseId) {
   const cf = courseId ? 'AND a.course_id=?' : '';
   const ef = courseId ? 'AND EXISTS (SELECT 1 FROM enrollments e WHERE e.user_id=u.id AND e.course_id=?)' : '';
   const args = [rg.de, rg.ate].concat(courseId ? [courseId, courseId] : []);
-  return db.prepare(`SELECT u.id,u.name,u.email,u.photo,
+  return db.prepare(`SELECT u.id,u.name,u.email,u.photo,u.phone,u.last_login,
       COUNT(DISTINCT a.day) days, COALESCE(SUM(a.seconds),0) secs, MAX(a.last_at) last
     FROM users u LEFT JOIN activity a ON a.user_id=u.id AND a.day BETWEEN ? AND ? ${cf}
     WHERE u.role='student' AND u.active=1 ${ef}
@@ -41,10 +41,18 @@ module.exports = function (r) {
     const rg = range(req.query);
     const courseId = num(req.query.curso) || 0;
     const courses = db.prepare('SELECT id,title FROM courses ORDER BY title').all();
-    const list = rows(rg, courseId);
+    let list = rows(rg, courseId);
+    const cutoff = Date.now() - 7 * 86400000;
+    // "Parado" = sem sinal de presença nos últimos 7 dias (nunca entrou também conta)
+    const lastAny = Object.fromEntries(db.prepare('SELECT user_id, MAX(last_at) last FROM activity GROUP BY user_id').all().map((x) => [x.user_id, x.last]));
+    list.forEach((x) => { x.lastAny = lastAny[x.id] || null; x.idle = !x.lastAny || x.lastAny < cutoff; x.idleDays = x.lastAny ? Math.floor((Date.now() - x.lastAny) / 86400000) : null; });
+    const idleN = list.filter((x) => x.idle).length;
+    const onlyIdle = req.query.parados === '1';
+    if (onlyIdle) list = list.filter((x) => x.idle);
     const totalSecs = list.reduce((a, x) => a + x.secs, 0);
     const activeN = list.filter((x) => x.days > 0).length;
     const qs = `de=${rg.de}&ate=${rg.ate}&curso=${courseId}`;
+    const wa = (x) => { const n = String(x.phone || '').replace(/\D/g, ''); return n.length >= 8 ? `https://wa.me/${n}?text=${encodeURIComponent('Olá, ' + x.name.split(' ')[0] + '! Notámos que não tem entrado na Academia Unicert Global. Posso ajudar com alguma dúvida?')}` : ''; };
     res.send(page(req, {
       title: 'Presença', active: 'presenca',
       body: html`<div class="row"><h1>Presença na plataforma</h1><a class="btn" href="/admin/presenca.csv?${qs}">Baixar (CSV)</a></div>
@@ -53,15 +61,18 @@ module.exports = function (r) {
           <div class="field"><label for="de">De</label><input id="de" name="de" type="date" value="${rg.de}"></div>
           <div class="field"><label for="ate">Até</label><input id="ate" name="ate" type="date" value="${rg.ate}"></div>
           <div class="field"><label for="curso">Curso</label><select id="curso" name="curso"><option value="0">Todos</option>${courses.map((c) => html`<option value="${c.id}" ${c.id === courseId ? 'selected' : ''}>${c.title}</option>`)}</select></div>
+          <div class="checks field" style="margin:0"><label><input type="checkbox" name="parados" value="1" ${onlyIdle ? 'checked' : ''}> Só quem não entra há 7+ dias</label></div>
           <button class="btn primary" type="submit">Filtrar</button>
         </form>
+        ${idleN ? html`<div class="notice warn" role="status"><strong>${idleN}</strong> aluno(s) sem entrar há 7 dias ou mais. <a href="/admin/presenca?${qs}&parados=1">Ver só estes</a></div>` : ''}
         <div class="kpis"><div class="kpi"><b>${activeN}/${list.length}</b><span>Alunos que entraram</span></div>
           <div class="kpi"><b>${dur(totalSecs)}</b><span>Tempo total</span></div>
           <div class="kpi"><b>${list.length ? dur(totalSecs / list.length) : '0 min'}</b><span>Média por aluno</span></div></div>
         ${list.length ? html`<div class="table-wrap"><table><thead><tr><th>Aluno</th><th>Dias com acesso</th><th>Tempo na plataforma</th><th>Último acesso</th><th></th></tr></thead><tbody>
           ${list.map((x) => html`<tr><td><div class="person">${avatar(x, 'md')}<div><a href="/admin/presenca/${x.id}?${qs}"><strong>${x.name}</strong></a><br><span class="muted small">${x.email}</span></div></div></td>
-            <td>${x.days}</td><td>${dur(x.secs)}</td><td>${x.last ? dmy(dayOf(x.last)) + ' ' + hhmm(x.last) : html`<span class="muted">nunca</span>`}</td>
-            <td><a class="btn small" href="/admin/presenca/${x.id}?${qs}">Ver dias</a></td></tr>`)}
+            <td>${x.days}</td><td>${dur(x.secs)}</td><td>${x.lastAny ? dmy(dayOf(x.lastAny)) + ' ' + hhmm(x.lastAny) : html`<span class="muted">nunca entrou</span>`}
+              ${x.idle ? html`<br><span class="badge warn">${x.idleDays === null ? 'nunca entrou' : 'parado há ' + x.idleDays + ' dias'}</span>` : ''}</td>
+            <td style="white-space:nowrap"><a class="btn small" href="/admin/presenca/${x.id}?${qs}">Ver dias</a>${x.idle && wa(x) ? html` <a class="btn small" href="${wa(x)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</td></tr>`)}
         </tbody></table></div>` : html`<div class="card"><p>Nenhum aluno encontrado.</p></div>`}`,
     }));
   });
@@ -69,8 +80,8 @@ module.exports = function (r) {
   r.get('/presenca.csv', (req, res) => {
     const rg = range(req.query);
     const list = rows(rg, num(req.query.curso) || 0);
-    const out = ['Aluno,E-mail,Dias com acesso,Tempo (min),Último acesso'].concat(list.map((x) =>
-      [x.name, x.email, x.days, Math.round(x.secs / 60), x.last ? dayOf(x.last) + ' ' + hhmm(x.last) : ''].map(csvCell).join(',')));
+    const out = ['Aluno,E-mail,WhatsApp,Dias com acesso,Tempo (min),Último acesso'].concat(list.map((x) =>
+      [x.name, x.email, x.phone || '', x.days, Math.round(x.secs / 60), x.last ? dayOf(x.last) + ' ' + hhmm(x.last) : ''].map(csvCell).join(',')));
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="presenca-${rg.de}_${rg.ate}.csv"`);
     res.send('﻿' + out.join('\r\n'));

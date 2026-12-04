@@ -55,6 +55,14 @@ UNIT
 systemctl daemon-reload
 systemctl enable --now cursos
 
+echo "==> Cópias de segurança diárias (03:15)"
+BK=/var/backups/cursos
+mkdir -p "$BK"; chown cursos:cursos "$BK"
+cat > /etc/cron.d/cursos-backup <<CRON
+15 3 * * * cursos cd $APP && DATA_DIR=$DATA BACKUP_DIR=$BK $(command -v node) scripts/backup.js >> /var/log/cursos-backup.log 2>&1
+CRON
+touch /var/log/cursos-backup.log; chown cursos:cursos /var/log/cursos-backup.log
+
 echo "==> Nginx"
 cat > /etc/nginx/sites-available/cursos <<NGINX
 server {

@@ -505,3 +505,9 @@ main.wrap{min-width:0;max-width:100%}
 }
 .profile-card,.photo-form,.photo-row,.photo-actions{min-width:0;max-width:100%}
 @media (max-width:600px){.profile-card{padding:20px 16px}.profile-head h2{font-size:1.15rem;word-break:break-word}.profile-head p{word-break:break-all}.photo-actions .btn{flex:1 1 auto}}
+.cover.has-art .seal{filter:none;opacity:.95}
+.cover.has-art .circle{opacity:.35}
+.notice.warn{background:#FFF4DC;color:#7C4A03}
+[data-theme=dark] .notice.warn{background:#3A2E12;color:#F5D58A}
+.cover.has-seal .seal[src*="haccp"]{width:100px;height:100px;top:58%}
+.cover.lg.has-seal .seal[src*="haccp"]{width:150px;height:150px}

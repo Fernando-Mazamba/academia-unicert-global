@@ -144,3 +144,13 @@ Testes: `node tests/smoke.js` (fluxo geral) e `node tests/smoke-content.js` (mó
 - **Nova matrícula:** `Admin → Matrículas → Nova matrícula` (aluno novo com WhatsApp, ou liberar cursos a aluno existente; regista o pagamento e gera o acesso).
 - **Selos das normas:** as imagens em `public/seals/` são usadas nas capas dos cursos (pela etiqueta da capa, ex. "ISO 9001") e no ecrã de login. O mapa está em `lib/seals.js`.
 - Testes: `DATA_DIR=<pasta> node tests/smoke-extras.js http://localhost:PORT`.
+
+## Cópias de segurança, e-mail, recuperar senha, parados e certificado PDF
+
+- **Cópias de segurança:** `scripts/backup.js` guarda um retrato comprimido do banco (últimos 30) e espelha os uploads. O `deploy.sh` já agenda isto todos os dias às 03:15 (`/var/backups/cursos`, log em `/var/log/cursos-backup.log`). Para enviar também a cópia para o Google Drive: instale `rclone`, configure um "remote" e defina `BACKUP_HOOK="rclone sync /var/backups/cursos gdrive:backups"`. **Restaurar:** `./scripts/restore.sh /var/backups/cursos/banco/plataforma-AAAAMMDD-HHMM.db.gz /var/backups/cursos/uploads`.
+- **E-mail (opcional):** defina `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE=1` (porta 465) e `MAIL_FROM="Academia Unicert Global <info@unicertglobal.org>"` no serviço. Em *Configurações* há o estado do envio, o e-mail da equipa para avisos e um botão de teste. Sem SMTP tudo funciona na mesma, só que sem e-mails.
+- **Recuperar senha:** "Esqueci a minha senha" no login (link de 1 h, uso único) e, na ficha do aluno, "Gerar link para o aluno criar a senha" (24 h), que funciona mesmo sem SMTP e pode ser enviado por WhatsApp.
+- **Alunos parados:** *Presença* avisa quem não entra há 7+ dias, com botão de WhatsApp.
+- **Certificado PDF:** botão "PDF" na lista de certificados e na ficha; o aluno baixa o seu depois de emitido. Idioma segue o do curso. Configure quem assina em *Configurações*.
+- **Capas:** cursos sem selo usam ilustrações originais por categoria (`public/covers/`).
+- Testes novos: `tests/smoke-mail.js` (precisa do servidor com `SMTP_HOST=127.0.0.1 SMTP_PORT=2599`) e `tests/smoke-extras.js` ampliado.

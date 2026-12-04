@@ -1,4 +1,6 @@
 'use strict';
+const mail = require('../lib/mail');
+const { makeResetLink } = require('./recover');
 const { avatar } = require('../lib/avatar');
 const express = require('express');
 const crypto = require('crypto');
@@ -111,7 +113,8 @@ r.get('/matriculas/nova', (req, res) => {
             <div class="grid2"><div class="field"><label for="email">E-mail (será o login)</label><input id="email" name="email" type="email" required></div>
             <div class="field"><label for="phone">WhatsApp / telefone</label><input id="phone" name="phone" type="tel" maxlength="40" placeholder="+244 900 000 000"></div></div>
             <div class="field"><label for="password">Senha de acesso</label><input id="password" name="password" type="text" minlength="8" placeholder="Em branco = gerar automaticamente"></div>
-            <div class="checks field"><label><input type="checkbox" name="must_change" value="1"> Exigir troca de senha no primeiro acesso</label></div>
+            <div class="checks field"><label><input type="checkbox" name="must_change" value="1"> Exigir troca de senha no primeiro acesso</label>
+              ${mail.enabled() ? html`<label><input type="checkbox" name="send_mail" value="1" checked> Enviar o acesso ao aluno por e-mail</label>` : ''}</div>
             ${picks}${payFields}
             <button class="btn primary" type="submit">Matricular e gerar acesso</button>
           </form></section>
@@ -135,7 +138,7 @@ r.post('/matriculas/nova', (req, res) => {
   okTo(res, '/admin/alunos/' + u.id, ids.length === 1 ? 'Curso liberado.' : ids.length + ' cursos liberados.');
 });
 
-r.post('/alunos', (req, res) => {
+r.post('/alunos', async (req, res) => {
   const b = req.body || {};
   const name = str(b.name, 120), email = str(b.email, 200).toLowerCase();
   if (!name || !emailOk(email)) return bad(res, '/admin/matriculas/nova', 'Informe o nome e um e-mail válido.');
@@ -148,7 +151,13 @@ r.post('/alunos', (req, res) => {
   const ids = [].concat(b.course || []).map(num).filter(Boolean);
   for (const cid of ids) db.prepare('INSERT OR IGNORE INTO enrollments(user_id,course_id) SELECT ?,id FROM courses WHERE id=?').run(info.lastInsertRowid, cid);
   recordPayment(info.lastInsertRowid, ids.length === 1 ? ids[0] : null, b);
-  credentialsPage(req, res, { title: 'Aluno criado', user: { id: info.lastInsertRowid, name, email }, password });
+  let extra = '';
+  if (b.send_mail && mail.enabled()) {
+    const platform = getSetting('platform_name', 'Academia Unicert Global');
+    const sent = await mail.send({ to: email, subject: `Seu acesso — ${platform}`, text: `Olá, ${name}!\n\nSeu acesso à plataforma ${platform}:\n\nEndereço: ${baseUrl(req)}/login\nE-mail: ${email}\nSenha: ${password}\n\nRecomendamos trocar a senha no primeiro acesso (menu "Minha conta").` });
+    extra = sent ? html`<div class="notice ok">Acesso enviado por e-mail para ${email}.</div>` : html`<div class="notice err">Não foi possível enviar o e-mail. Copie a mensagem abaixo e envie manualmente.</div>`;
+  }
+  credentialsPage(req, res, { title: 'Aluno criado', user: { id: info.lastInsertRowid, name, email }, password, extra });
 });
 
 function studentOr404(req, res) {
@@ -193,7 +202,8 @@ r.get('/alunos/:id', (req, res) => {
       <div class="card"><h2>Nova senha</h2><form method="post" action="/admin/alunos/${u.id}/senha">
         <div class="field"><label for="np">Senha (em branco = gerar)</label><input id="np" name="password" type="text" minlength="8"></div>
         <div class="checks field"><label><input type="checkbox" name="must_change" value="1"> Exigir troca no próximo acesso</label></div>
-        <button class="btn" type="submit">Redefinir senha</button></form></div>
+        <button class="btn" type="submit">Redefinir senha</button></form>
+        <form method="post" action="/admin/alunos/${u.id}/link-senha" style="margin-top:12px"><button class="btn" type="submit">Gerar link para o aluno criar a senha</button></form></div>
       <div class="card"><h2>Excluir aluno</h2><p class="muted small">Apaga a conta, o progresso e as notas.</p>
         <form method="post" action="/admin/alunos/${u.id}/excluir" data-confirm="Excluir este aluno definitivamente?"><button class="btn danger" type="submit">Excluir aluno</button></form></div>
     </aside></div>`,
@@ -223,6 +233,19 @@ r.post('/alunos/:id/senha', (req, res) => {
   db.prepare('UPDATE users SET password_hash=?, must_change=? WHERE id=?').run(A.hashPassword(password), b.must_change ? 1 : 0, u.id);
   A.endAllSessions(u.id);
   credentialsPage(req, res, { title: 'Senha redefinida', user: u, password });
+});
+
+r.post('/alunos/:id/link-senha', async (req, res) => {
+  const u = studentOr404(req, res); if (!u) return;
+  const url = makeResetLink(req, u.id, 24);
+  let sent = false;
+  if (mail.enabled()) sent = await mail.send({ to: u.email, subject: 'Criar nova senha', text: `Olá, ${u.name}.\n\nPara criar uma nova senha, abra este link (válido por 24 h):\n${url}` });
+  res.send(page(req, { title: 'Link de senha', active: 'alunos', narrow: true,
+    body: html`<div class="card stack"><h1>Link para criar senha</h1>
+      <p class="muted">Válido por 24 horas e de uso único. Envie-o ao aluno (por exemplo, por WhatsApp).</p>
+      ${sent ? html`<div class="notice ok">Também enviado por e-mail para ${u.email}.</div>` : ''}
+      <div class="cred" id="cred">${url}</div>
+      <div class="row" style="justify-content:flex-start"><button class="btn primary" type="button" data-copy="cred">Copiar link</button><a class="btn" href="/admin/alunos/${u.id}">Voltar ao aluno</a></div></div>` }));
 });
 
 r.post('/alunos/:id/matriculas', (req, res) => {
