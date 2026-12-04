@@ -43,6 +43,8 @@ app.use(A.sameOrigin);
 app.use(require('./routes/public'));
 app.use(require('./routes/verify'));
 app.use(require('./routes/auth'));
+app.use(require('./routes/avatar'));
+app.use(require('./routes/activity'));
 app.use(require('./routes/shared'));
 app.use('/aluno', require('./routes/student'));
 app.use('/admin', require('./routes/admin'));

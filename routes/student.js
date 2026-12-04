@@ -84,6 +84,8 @@ r.get('/', (req, res) => {
   const nextL = cont && lessonsOf(cont.c.id).find((l) => !doneSet0.has(l.id));
   const nDone = sts.filter((x) => x.s.completed).length;
   const avg = sts.length ? Math.round(sts.reduce((a, x) => a + x.s.pct, 0) / sts.length) : 0;
+  const live = isAdmin(req) ? [] : db.prepare(`SELECT s.*, c.title ctitle FROM live_sessions s JOIN courses c ON c.id=s.course_id
+      JOIN enrollments e ON e.course_id=s.course_id AND e.user_id=? WHERE c.published=1 AND datetime(s.starts_at, '+' || s.duration_min || ' minutes') >= datetime('now') ORDER BY s.starts_at LIMIT 5`).all(req.user.id);
   res.send(page(req, {
     title: t('my.title'), active: act(req),
     body: html`<section class="hero"><p class="eyebrow">${t('my.title')}</p><h1>${t('my.hello', { name: req.user.name })}</h1>
@@ -93,7 +95,8 @@ r.get('/', (req, res) => {
         <div class="kpi"><b>${courses.length}</b><span>${t('my.k.courses')}</span></div>
         <div class="kpi"><b>${avg}%</b><span>${t('my.k.avg')}</span></div>
         <div class="kpi"><b>${nDone}</b><span>${t('my.k.done')}</span></div></div>` : ''}
-      ${courses.length ? html`<div class="grid">${courses.map((c) => {
+      ${live.length ? html`<h2 class="sec-title">${t('my.live')}</h2><div class="live-list">${live.map((x) => html`<div class="card live-item"><div><strong>${x.title}</strong><br><span class="muted small">${x.ctitle} · ${fmtDateTime(x.starts_at, req.lang)}</span></div>${/^https?:\/\//.test(x.url || '') ? html`<a class="btn primary small" href="${x.url}" target="_blank" rel="noopener noreferrer">${t('my.live.join')}</a>` : ''}</div>`)}</div>` : ''}
+      ${courses.length ? html`<h2 class="sec-title">${t('my.courses')}</h2><div class="grid">${courses.map((c) => {
         const s = courseStatus(req.user.id, c.id);
         const cert = db.prepare('SELECT code, status FROM certificates WHERE user_id=? AND course_id=?').get(req.user.id, c.id);
         return html`<a class="ccard" href="/aluno/curso/${c.id}">${cover(c)}

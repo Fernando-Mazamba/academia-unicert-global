@@ -7,7 +7,7 @@ const { db, getSetting, setSetting, UPLOAD_DIR } = require('../lib/db');
 const { num, colorOk } = require('../lib/data');
 const { html, page, errorPage, fmtDateTime, fmtDate, embedFor } = require('../lib/views');
 
-module.exports = function (r, { money, bad, okTo, str, CURRENCIES }) {
+module.exports = function (r, { money, bad, okTo, str, emailOk, CURRENCIES }) {
   const upload = multer({
     storage: multer.diskStorage({ destination: UPLOAD_DIR, filename: (req, f, cb) => cb(null, crypto.randomBytes(16).toString('hex') + '.pdf') }),
     limits: { fileSize: 80 * 1024 * 1024, files: 1 },
@@ -427,6 +427,12 @@ module.exports = function (r, { money, bad, okTo, str, CURRENCIES }) {
       body: html`<div class="card"><h1>Configurações</h1><form method="post" action="/admin/configuracoes">
         <div class="field"><label for="pn">Nome da plataforma</label><input id="pn" name="platform_name" type="text" value="${getSetting('platform_name', 'Academia Unicert Global')}" required></div>
         <div class="field"><label for="sc">Contato de suporte (aparece no rodapé)</label><input id="sc" name="support_contact" type="text" value="${getSetting('support_contact', '')}" placeholder="WhatsApp +000 000 000 000 · suporte@seudominio.com"></div>
+        <h2 style="margin-top:22px">Tutor (botão "Contactar o tutor")</h2>
+        <p class="muted small">Aparece para os alunos em todas as páginas. Deixe tudo em branco para esconder o botão.</p>
+        <div class="field"><label for="tn">Nome do tutor</label><input id="tn" name="tutor_name" type="text" maxlength="100" value="${getSetting('tutor_name', '')}"></div>
+        <div class="field"><label for="tw">WhatsApp (com código do país, só números)</label><input id="tw" name="tutor_whatsapp" type="text" inputmode="tel" maxlength="30" value="${getSetting('tutor_whatsapp', '')}" placeholder="595981123456"></div>
+        <div class="field"><label for="tp">Telefone para mostrar (opcional)</label><input id="tp" name="tutor_phone" type="text" maxlength="40" value="${getSetting('tutor_phone', '')}" placeholder="+595 981 123 456"></div>
+        <div class="field"><label for="te">E-mail do tutor</label><input id="te" name="tutor_email" type="email" maxlength="120" value="${getSetting('tutor_email', '')}"></div>
         <button class="btn primary" type="submit">Salvar</button></form></div>`,
     }));
   });
@@ -435,6 +441,10 @@ module.exports = function (r, { money, bad, okTo, str, CURRENCIES }) {
     const b = req.body || {};
     setSetting('platform_name', str(b.platform_name, 80) || 'Academia Unicert Global');
     setSetting('support_contact', str(b.support_contact, 200));
+    setSetting('tutor_name', str(b.tutor_name, 100));
+    setSetting('tutor_whatsapp', str(b.tutor_whatsapp, 30).replace(/[^\d]/g, ''));
+    setSetting('tutor_phone', str(b.tutor_phone, 40));
+    setSetting('tutor_email', emailOk(str(b.tutor_email, 120)) ? str(b.tutor_email, 120) : '');
     okTo(res, '/admin/configuracoes', 'Configurações salvas.');
   });
 };

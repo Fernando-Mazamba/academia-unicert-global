@@ -1,4 +1,5 @@
 'use strict';
+const { avatar } = require('../lib/avatar');
 const express = require('express');
 const crypto = require('crypto');
 const path = require('path');
@@ -37,7 +38,7 @@ r.get('/', (req, res) => {
   res.send(page(req, {
     title: 'Painel', active: 'painel',
     body: html`<div class="row"><h1>Painel do administrador</h1>
-      <span><a class="btn primary" href="/admin/alunos/novo">Novo aluno</a> <a class="btn" href="/admin/cursos">Cursos</a></span></div>
+      <span><a class="btn primary" href="/admin/matriculas/nova">Nova matrícula</a> <a class="btn" href="/admin/cursos">Cursos</a></span></div>
       <div class="grid" style="margin-bottom:24px">${stats.map(([l, v]) => html`<div class="stat"><b>${v}</b><span class="muted">${l}</span></div>`)}
         <div class="stat"><b>${rev.length ? rev.map((x) => money(x.t, x.currency)).join(' · ') : '—'}</b><span class="muted">Pagamentos registrados</span></div></div>
       <div class="cols"><div class="main"><h2>Últimos pagamentos</h2>
@@ -84,41 +85,66 @@ r.get('/alunos', (req, res) => {
     WHERE u.role='student' AND (?='' OR u.name LIKE '%'||?||'%' OR u.email LIKE '%'||?||'%') ORDER BY u.id DESC`).all(q, q, q);
   res.send(page(req, {
     title: 'Alunos', active: 'alunos',
-    body: html`<div class="row"><h1>Alunos</h1><a class="btn primary" href="/admin/alunos/novo">Novo aluno</a></div>
+    body: html`<div class="row"><h1>Alunos</h1><a class="btn primary" href="/admin/matriculas/nova">Nova matrícula</a></div>
       <form method="get" action="/admin/alunos" class="row" style="justify-content:flex-start;margin-bottom:16px"><div style="flex:1 1 280px"><label class="small muted" for="q">Buscar por nome ou e-mail</label><input id="q" name="q" type="search" value="${q}"></div><button class="btn" type="submit">Buscar</button></form>
       ${rows.length ? html`<div class="table-wrap"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Cursos</th><th>Último acesso</th><th>Situação</th></tr></thead><tbody>
-        ${rows.map((u) => html`<tr><td><a href="/admin/alunos/${u.id}"><strong>${u.name}</strong></a></td><td>${u.email}</td><td>${u.nc}</td><td>${u.last_login ? fmtDateTime(u.last_login) : 'nunca entrou'}</td><td>${u.active ? html`<span class="badge ok">Ativo</span>` : html`<span class="badge off">Bloqueado</span>`}</td></tr>`)}
+        ${rows.map((u) => html`<tr><td><div class="person">${avatar(u, 'md')}<a href="/admin/alunos/${u.id}"><strong>${u.name}</strong></a></div></td><td>${u.email}</td><td>${u.nc}</td><td>${u.last_login ? fmtDateTime(u.last_login) : 'nunca entrou'}</td><td>${u.active ? html`<span class="badge ok">Ativo</span>` : html`<span class="badge off">Bloqueado</span>`}</td></tr>`)}
       </tbody></table></div>` : html`<div class="card"><p>Nenhum aluno encontrado.</p></div>`}`,
   }));
 });
 
-r.get('/alunos/novo', (req, res) => {
-  const courses = db.prepare('SELECT id,title,published FROM courses ORDER BY title').all();
+r.get('/alunos/novo', (req, res) => res.redirect('/admin/matriculas/nova'));
+
+// ---------- Nova matrícula (formulário da equipe) ----------
+r.get('/matriculas/nova', (req, res) => {
+  const courses = db.prepare('SELECT id,title,published,price_text FROM courses ORDER BY title').all();
+  const students = db.prepare("SELECT id,name,email FROM users WHERE role='student' ORDER BY name").all();
+  const picks = html`<div class="field"><strong>Cursos a liberar</strong><div class="checks course-picks">${courses.map((c) => html`<label><input type="checkbox" name="course" value="${c.id}"> ${c.title}${c.price_text ? html` <span class="muted small">· ${c.price_text}</span>` : ''}${c.published ? '' : ' (rascunho)'}</label>`)}</div></div>`;
   res.send(page(req, {
-    title: 'Novo aluno', active: 'alunos', narrow: true,
-    body: html`<div class="card"><h1>Novo aluno</h1>
-      <form method="post" action="/admin/alunos">
-        <div class="field"><label for="name">Nome completo</label><input id="name" name="name" type="text" maxlength="120" required></div>
-        <div class="field"><label for="email">E-mail (será o login)</label><input id="email" name="email" type="email" required></div>
-        <div class="field"><label for="password">Senha de acesso</label><input id="password" name="password" type="text" minlength="8" placeholder="Deixe em branco para gerar uma senha automática"></div>
-        <div class="checks field"><label><input type="checkbox" name="must_change" value="1"> Exigir troca de senha no primeiro acesso</label></div>
-        <div class="field"><strong>Cursos liberados</strong><div class="checks">${courses.map((c) => html`<label><input type="checkbox" name="course" value="${c.id}"> ${c.title}${c.published ? '' : ' (rascunho)'}</label>`)}</div></div>
-        ${payFields}
-        <button class="btn primary" type="submit">Criar aluno e gerar acesso</button>
-      </form></div>`,
+    title: 'Nova matrícula', active: 'matriculas',
+    body: html`<p><a href="/admin/matriculas">← Matrículas</a></p><h1>Nova matrícula</h1>
+      <p class="muted">Registe o aluno, escolha os cursos e o pagamento. O sistema gera o acesso (e-mail + senha) para enviar ao aluno.</p>
+      <div class="stack enroll-forms">
+        <section class="card"><h2>Aluno novo</h2>
+          <form method="post" action="/admin/alunos">
+            <div class="field"><label for="name">Nome completo</label><input id="name" name="name" type="text" maxlength="120" required></div>
+            <div class="grid2"><div class="field"><label for="email">E-mail (será o login)</label><input id="email" name="email" type="email" required></div>
+            <div class="field"><label for="phone">WhatsApp / telefone</label><input id="phone" name="phone" type="tel" maxlength="40" placeholder="+244 900 000 000"></div></div>
+            <div class="field"><label for="password">Senha de acesso</label><input id="password" name="password" type="text" minlength="8" placeholder="Em branco = gerar automaticamente"></div>
+            <div class="checks field"><label><input type="checkbox" name="must_change" value="1"> Exigir troca de senha no primeiro acesso</label></div>
+            ${picks}${payFields}
+            <button class="btn primary" type="submit">Matricular e gerar acesso</button>
+          </form></section>
+        <section class="card"><h2>Aluno já cadastrado</h2>
+        ${students.length ? html`<form method="post" action="/admin/matriculas/nova">
+          <div class="field"><label for="st">Aluno</label><select id="st" name="student" required><option value="">Escolha…</option>${students.map((x) => html`<option value="${x.id}">${x.name} — ${x.email}</option>`)}</select></div>
+          ${picks}${payFields}
+          <button class="btn primary" type="submit">Liberar cursos</button></form>` : html`<p class="muted">Ainda não há alunos. Use o formulário ao lado.</p>`}
+      </section></div>`,
   }));
+});
+
+r.post('/matriculas/nova', (req, res) => {
+  const b = req.body || {};
+  const u = db.prepare("SELECT * FROM users WHERE id=? AND role='student'").get(num(b.student) || 0);
+  if (!u) return bad(res, '/admin/matriculas/nova', 'Escolha o aluno.');
+  const ids = [].concat(b.course || []).map(num).filter(Boolean).filter((cid) => db.prepare('SELECT 1 FROM courses WHERE id=?').get(cid));
+  if (!ids.length) return bad(res, '/admin/matriculas/nova', 'Escolha pelo menos um curso.');
+  for (const cid of ids) db.prepare('INSERT OR IGNORE INTO enrollments(user_id,course_id) VALUES(?,?)').run(u.id, cid);
+  recordPayment(u.id, ids.length === 1 ? ids[0] : null, b);
+  okTo(res, '/admin/alunos/' + u.id, ids.length === 1 ? 'Curso liberado.' : ids.length + ' cursos liberados.');
 });
 
 r.post('/alunos', (req, res) => {
   const b = req.body || {};
   const name = str(b.name, 120), email = str(b.email, 200).toLowerCase();
-  if (!name || !emailOk(email)) return bad(res, '/admin/alunos/novo', 'Informe o nome e um e-mail válido.');
-  if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email)) return bad(res, '/admin/alunos/novo', 'Já existe um usuário com este e-mail.');
+  if (!name || !emailOk(email)) return bad(res, '/admin/matriculas/nova', 'Informe o nome e um e-mail válido.');
+  if (db.prepare('SELECT 1 FROM users WHERE email=?').get(email)) return bad(res, '/admin/matriculas/nova', 'Já existe um usuário com este e-mail.');
   let password = str(b.password, 100);
-  if (password && password.length < 8) return bad(res, '/admin/alunos/novo', 'A senha precisa ter pelo menos 8 caracteres.');
+  if (password && password.length < 8) return bad(res, '/admin/matriculas/nova', 'A senha precisa ter pelo menos 8 caracteres.');
   if (!password) password = A.genPassword();
-  const info = db.prepare('INSERT INTO users(name,email,password_hash,role,must_change) VALUES(?,?,?,?,?)')
-    .run(name, email, A.hashPassword(password), 'student', b.must_change ? 1 : 0);
+  const info = db.prepare('INSERT INTO users(name,email,password_hash,role,must_change,phone) VALUES(?,?,?,?,?,?)')
+    .run(name, email, A.hashPassword(password), 'student', b.must_change ? 1 : 0, str(b.phone, 40));
   const ids = [].concat(b.course || []).map(num).filter(Boolean);
   for (const cid of ids) db.prepare('INSERT OR IGNORE INTO enrollments(user_id,course_id) SELECT ?,id FROM courses WHERE id=?').run(info.lastInsertRowid, cid);
   recordPayment(info.lastInsertRowid, ids.length === 1 ? ids[0] : null, b);
@@ -162,7 +188,8 @@ r.get('/alunos/:id', (req, res) => {
         <div class="field"><label for="e">E-mail</label><input id="e" name="email" type="email" value="${u.email}" required></div>
         <div class="checks field"><label><input type="checkbox" name="active" value="1" ${u.active ? 'checked' : ''}> Acesso ativo</label></div>
         <button class="btn primary" type="submit">Salvar</button></form>
-        <p class="muted small">Último acesso: ${u.last_login ? fmtDateTime(u.last_login) : 'nunca entrou'}</p></div>
+        ${u.phone ? html`<p class="small">📞 ${u.phone}</p>` : ''}<p class="muted small">Último acesso: ${u.last_login ? fmtDateTime(u.last_login) : 'nunca entrou'}</p>
+        <p><a class="btn small" href="/admin/presenca/${u.id}">Ver presença e tempo online</a></p></div>
       <div class="card"><h2>Nova senha</h2><form method="post" action="/admin/alunos/${u.id}/senha">
         <div class="field"><label for="np">Senha (em branco = gerar)</label><input id="np" name="password" type="text" minlength="8"></div>
         <div class="checks field"><label><input type="checkbox" name="must_change" value="1"> Exigir troca no próximo acesso</label></div>
@@ -233,7 +260,7 @@ r.get('/matriculas', (req, res) => {
   const tabs = [['new', 'Novos'], ['approved', 'Aprovados'], ['rejected', 'Recusados']];
   res.send(page(req, {
     title: 'Matrículas', active: 'matriculas',
-    body: html`<h1>Pedidos de matrícula</h1>
+    body: html`<div class="row"><h1>Pedidos de matrícula</h1><a class="btn primary" href="/admin/matriculas/nova">Nova matrícula</a></div>
       <p class="muted">Link público do formulário para divulgar: <strong>${baseUrl(req)}/matricula</strong> (para um curso específico: <code>/matricula?curso=NÚMERO</code>)</p>
       <p>${tabs.map(([k, l]) => html`<a class="btn small ${st === k ? 'primary' : ''}" href="/admin/matriculas?s=${k}">${l} (${counts[k] || 0})</a> `)}</p>
       ${rows.length ? html`<div class="table-wrap"><table><thead><tr><th>Data</th><th>Nome</th><th>Contacto</th><th>Cursos pedidos</th><th></th></tr></thead><tbody>
@@ -309,5 +336,6 @@ r.post('/matriculas/:id/recusar', (req, res) => {
 
 module.exports = r;
 require('./admin4')(r, { bad, okTo, str });
+require('./admin5')(r, { bad, okTo, str });
 require('./admin2')(r, { money, bad, okTo, str, emailOk, CURRENCIES });
 require('./admin3')(r, { bad, okTo, str });

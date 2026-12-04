@@ -2,7 +2,9 @@
 const express = require('express');
 const { db } = require('../lib/db');
 const A = require('../lib/auth');
-const { html, page } = require('../lib/views');
+const { html, page, fmtDate } = require('../lib/views');
+const { avatar } = require('../lib/avatar');
+const { ACCEPT_IMG } = { ACCEPT_IMG: '.jpg,.jpeg,.png,.webp' };
 
 const r = express.Router();
 
@@ -50,10 +52,34 @@ r.get('/conta', A.requireLogin, (req, res) => {
   const first = req.query.primeiro;
   res.send(page(req, {
     title: req.t('acc.title'), active: 'conta', narrow: true,
-    body: html`<div class="card stack">
+    body: html`<div class="stack">
       <h1>${req.t('acc.title')}</h1>
       ${first ? html`<div class="notice err">${req.t('acc.first')}</div>` : ''}
-      <div><strong>${req.user.name}</strong><br><span class="muted">${req.user.email}</span></div>
+      <section class="card profile-card">
+        <div class="profile-head">
+          ${avatar(req.user, 'xl')}
+          <div>
+            <h2 style="margin:0">${req.user.name}</h2>
+            <p class="muted" style="margin:2px 0 8px">${req.user.email}</p>
+            <span class="badge ok">${req.t(req.user.role === 'admin' ? 'acc.role.admin' : 'acc.role.student')}</span>
+            <span class="muted small" style="margin-left:8px">${fmtDate(req.user.created_at, req.lang)}</span>
+          </div>
+        </div>
+        <form method="post" action="/conta/foto" enctype="multipart/form-data" class="photo-form" data-photo-form>
+          <h3>${req.t('photo.title')}</h3>
+          <div class="photo-row">
+            <div class="photo-preview" data-photo-preview>${avatar(req.user, 'xl')}</div>
+            <div class="photo-actions">
+              <label class="btn" for="photo">${req.t('photo.choose')}</label>
+              <input id="photo" class="visually-hidden" name="photo" type="file" accept="${ACCEPT_IMG}" data-photo-input>
+              <button class="btn primary" type="submit" data-photo-save disabled>${req.t('photo.save')}</button>
+              <p class="muted small" style="margin:6px 0 0">${req.t('photo.hint')}</p>
+            </div>
+          </div>
+        </form>
+        ${req.user.photo ? html`<form method="post" action="/conta/foto/remover" data-confirm="${req.t('photo.removeq')}"><button class="linkbtn danger-link" type="submit">${req.t('photo.remove')}</button></form>` : ''}
+      </section>
+      <section class="card">
       <form method="post" action="/conta">
         <h2>${req.t('acc.change')}</h2>
         <div class="field"><label for="cur">${req.t('acc.current')}</label><input id="cur" name="current" type="password" autocomplete="current-password" required></div>
@@ -61,6 +87,7 @@ r.get('/conta', A.requireLogin, (req, res) => {
         <div class="field"><label for="n2">${req.t('acc.repeat')}</label><input id="n2" name="password2" type="password" minlength="8" autocomplete="new-password" required></div>
         <button class="btn primary" type="submit">${req.t('acc.save')}</button>
       </form>
+      </section>
     </div>`,
   }));
 });

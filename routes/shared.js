@@ -6,6 +6,7 @@ const { db, getSetting, UPLOAD_DIR } = require('../lib/db');
 const { requireLogin } = require('../lib/auth');
 const { canAccessCourse, num } = require('../lib/data');
 const { html, page, errorPage, fmtDateTime, fmtDateLong } = require('../lib/views');
+const { avatar } = require('../lib/avatar');
 
 const { typeFromStored } = require('../lib/files');
 const r = express.Router();
@@ -40,7 +41,7 @@ r.get('/forum/curso/:id', requireLogin, (req, res) => {
   const id = num(req.params.id);
   const c = id && canAccessCourse(req.user, id);
   if (!c) return errorPage(req, res, 404, req.t('f.notfound'));
-  const topics = db.prepare(`SELECT t.*, u.name, u.role,
+  const topics = db.prepare(`SELECT t.*, u.name, u.role, u.photo, u.id uid,
       (SELECT COUNT(*) FROM posts p WHERE p.topic_id=t.id) n,
       (SELECT MAX(created_at) FROM posts p WHERE p.topic_id=t.id) last
     FROM topics t JOIN users u ON u.id=t.user_id WHERE t.course_id=? ORDER BY last DESC, t.id DESC`).all(id);
@@ -50,7 +51,7 @@ r.get('/forum/curso/:id', requireLogin, (req, res) => {
       <h1>${req.t('f.title')}</h1>
       <div class="cols"><div class="main">
         ${topics.length ? html`<div class="table-wrap"><table><thead><tr><th>${req.t('f.topic')}</th><th>${req.t('f.replies')}</th><th>${req.t('f.last')}</th></tr></thead><tbody>
-          ${topics.map((t) => html`<tr><td><a href="/forum/topico/${t.id}"><strong>${t.title}</strong></a><br><span class="muted small">${t.name}${t.role === 'admin' ? ' (' + req.t('f.team').toLowerCase() + ')' : ''}</span></td><td>${Math.max(t.n - 1, 0)}</td><td>${fmtDateTime(t.last || t.created_at, req.lang)}</td></tr>`)}
+          ${topics.map((t) => html`<tr><td><div class="person">${avatar({ id: t.uid, name: t.name, photo: t.photo }, 'md')}<div><a href="/forum/topico/${t.id}"><strong>${t.title}</strong></a><br><span class="muted small">${t.name}${t.role === 'admin' ? ' (' + req.t('f.team').toLowerCase() + ')' : ''}</span></div></div></td><td>${Math.max(t.n - 1, 0)}</td><td>${fmtDateTime(t.last || t.created_at, req.lang)}</td></tr>`)}
         </tbody></table></div>` : html`<div class="card"><p>${req.t('f.none')}</p></div>`}
       </div>
       <aside class="side card"><h2>${req.t('f.new')}</h2>
@@ -78,14 +79,14 @@ r.get('/forum/topico/:id', requireLogin, (req, res) => {
   const t = db.prepare('SELECT * FROM topics WHERE id=?').get(num(req.params.id) || 0);
   const c = t && canAccessCourse(req.user, t.course_id);
   if (!c) return errorPage(req, res, 404, req.t('f.topicnotfound'));
-  const posts = db.prepare('SELECT p.*, u.name, u.role FROM posts p JOIN users u ON u.id=p.user_id WHERE p.topic_id=? ORDER BY p.id').all(t.id);
+  const posts = db.prepare('SELECT p.*, u.name, u.role, u.photo, u.id uid FROM posts p JOIN users u ON u.id=p.user_id WHERE p.topic_id=? ORDER BY p.id').all(t.id);
   const admin = req.user.role === 'admin';
   res.send(page(req, {
     title: t.title, active: 'cursos', narrow: false,
     body: html`<p><a href="/forum/curso/${c.id}">${req.t('f.backforum', { title: c.title })}</a></p>
       <div class="row"><h1>${t.title}</h1>
         ${admin ? html`<form method="post" action="/forum/topico/${t.id}/excluir" data-confirm="${req.t('f.deltopicq')}"><button class="btn danger small" type="submit">${req.t('f.deltopic')}</button></form>` : ''}</div>
-      ${posts.map((p, i) => html`<div class="post ${p.role === 'admin' ? 'staff' : ''}"><div class="who"><span>${p.name}</span>
+      ${posts.map((p, i) => html`<div class="post ${p.role === 'admin' ? 'staff' : ''}"><div class="who">${avatar({ id: p.uid, name: p.name, photo: p.photo }, 'md')}<span>${p.name}</span>
         ${p.role === 'admin' ? html`<span class="badge ok">${req.t('f.team')}</span>` : ''}<span class="muted small" style="font-weight:400">${fmtDateTime(p.created_at, req.lang)}</span>
         ${admin && i > 0 ? html`<form method="post" action="/forum/post/${p.id}/excluir" class="inline" data-confirm="${req.t('f.delpostq')}"><button class="linkbtn" type="submit" style="min-height:0;color:var(--err)">${req.t('f.del')}</button></form>` : ''}</div>
         <p>${p.body}</p></div>`)}

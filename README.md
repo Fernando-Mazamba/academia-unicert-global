@@ -134,3 +134,13 @@ A plataforma **não cria** o certificado (vocês o fazem à parte), mas registra
 Defina `BASE_URL` (ex.: `https://academia.unicertglobal.org`) para que o QR aponte para o endereço certo.
 
 Testes: `node tests/smoke.js` (fluxo geral) e `node tests/smoke-content.js` (módulos, envio de arquivos, vídeo com Range, certificados e verificador). Rode contra um banco vazio.
+
+## Foto de perfil, presença, tutor e matrícula (equipa)
+
+- **Foto de perfil:** cada utilizador envia a sua foto em *Minha conta* (JPG/PNG/WebP, recorte quadrado automático, máx. 5 MB). Aparece na barra, no menu, no fórum e nas listas. Só o próprio, a equipa e colegas do mesmo curso a veem.
+- **Presença na plataforma:** `Admin → Presença` mostra, por aluno, os dias com acesso e o tempo online (filtro por datas e curso, ficha dia a dia, CSV). O tempo conta enquanto a aba está aberta e visível (sinal a cada 30 s). A presença em aulas ao vivo continua a ser marcada em cada aula ao vivo.
+- **Contactar o tutor:** em `Admin → Configurações` preencha nome, WhatsApp, telefone e e-mail do tutor. O botão verde aparece para os alunos em todas as páginas (deixe vazio para esconder).
+- **Minhas aulas:** é a página inicial do aluno (cursos, progresso, retomar, próximas aulas ao vivo).
+- **Nova matrícula:** `Admin → Matrículas → Nova matrícula` (aluno novo com WhatsApp, ou liberar cursos a aluno existente; regista o pagamento e gera o acesso).
+- **Selos das normas:** as imagens em `public/seals/` são usadas nas capas dos cursos (pela etiqueta da capa, ex. "ISO 9001") e no ecrã de login. O mapa está em `lib/seals.js`.
+- Testes: `DATA_DIR=<pasta> node tests/smoke-extras.js http://localhost:PORT`.
