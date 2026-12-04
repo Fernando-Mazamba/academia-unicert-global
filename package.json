@@ -1,0 +1,23 @@
+{
+  "name": "plataforma-cursos",
+  "version": "1.0.0",
+  "description": "Plataforma de cursos gravados com área do aluno, painel do administrador, PDFs, provas e certificados",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "criar-admin": "node scripts/create-admin.js",
+    "demo": "node scripts/seed-demo.js",
+    "test": "node tests/smoke.js http://localhost:3000"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "qrcode": "^1.5.4"
+  }
+}
