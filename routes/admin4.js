@@ -286,7 +286,7 @@ module.exports = function (r, { bad, okTo, str }) {
       ${done.length ? html`<div class="table-wrap"><table><thead><tr><th>Emitido em</th><th>Aluno</th><th>Curso</th><th>Código</th><th>Situação</th><th></th></tr></thead><tbody>
         ${done.map((x) => html`<tr><td>${x.issued_on || fmtDate(x.issued_at)}</td><td>${x.name}<br><span class="muted small">${x.email}</span></td><td>${x.title}</td>
           <td><code>${x.code}</code></td><td>${x.status === 'issued' ? html`<span class="badge ok">Válido</span>` : html`<span class="badge warn">Revogado</span>`}</td>
-          <td style="white-space:nowrap"><a class="btn small" href="/certificado/${x.id}/pdf" target="_blank" rel="noopener">PDF</a> <a class="btn small" href="/admin/certificados/${x.id}">QR e link</a>
+          <td style="white-space:nowrap"><a class="btn small" href="/admin/certificados/${x.id}">QR e link</a>
           <form method="post" action="/admin/certificados/${x.id}/${x.status === 'issued' ? 'revogar' : 'reativar'}" class="inline" ${x.status === 'issued' ? raw('data-confirm="Revogar? A verificação passará a mostrar certificado revogado."') : ''}><button class="btn small ${x.status === 'issued' ? 'danger' : ''}" type="submit">${x.status === 'issued' ? 'Revogar' : 'Reativar'}</button></form></td></tr>`)}</tbody></table></div>`
         : html`<div class="card empty">Nenhum certificado emitido ainda.</div>`}
       <h2 class="sec-title" style="margin-top:28px">Registrar certificado manualmente</h2>
@@ -345,7 +345,7 @@ module.exports = function (r, { bad, okTo, str }) {
         <div class="qr-box">${raw(qr)}</div>
         <div><span class="muted small">Código do certificado</span><br><code class="big-code">${x.code}</code></div>
         <a href="${link}" target="_blank" rel="noopener" class="small" style="word-break:break-all">${link}</a>
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn primary" href="/certificado/${x.id}/pdf" target="_blank" rel="noopener">Abrir certificado (PDF)</a><a class="btn" href="/verificar/${x.code}/qr.svg" download="qr-${x.code}.svg">Baixar QR (SVG)</a><a class="btn" href="/verificar/${x.code}/qr.png" download="qr-${x.code}.png">Baixar QR (PNG)</a></div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn" href="/verificar/${x.code}/qr.svg" download="qr-${x.code}.svg">Baixar QR (SVG)</a><a class="btn" href="/verificar/${x.code}/qr.png" download="qr-${x.code}.png">Baixar QR (PNG)</a></div>
         ${x.status === 'pending' ? html`<form method="post" action="/admin/certificados/${x.id}/emitir"><button class="btn primary" type="submit">Marcar como emitido</button></form>` : ''}
         <p class="muted small" style="margin:0">Coloque o código e o QR no certificado que vocês criarem. Quem escanear verá os dados e se o certificado é válido.</p>
       </div>`,

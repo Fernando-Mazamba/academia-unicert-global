@@ -9,7 +9,6 @@ const { html, page, errorPage, fmtDateTime, fmtDateLong } = require('../lib/view
 const { avatar } = require('../lib/avatar');
 
 const { typeFromStored } = require('../lib/files');
-const certpdf = require('../lib/certpdf');
 const r = express.Router();
 
 // ---- PDFs: só para quem tem acesso ao curso ----
@@ -31,26 +30,6 @@ r.get('/arquivo/:id', requireLogin, (req, res) => {
       'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename="${safe}"`,
     },
   }, (err) => { if (err && !res.headersSent) errorPage(req, res, 404, req.t('file.notfound')); });
-});
-
-// ---- Certificado em PDF: a equipa vê qualquer um; o aluno só o seu, depois de emitido ----
-r.get('/certificado/:id/pdf', requireLogin, async (req, res) => {
-  const cert = db.prepare('SELECT * FROM certificates WHERE id=?').get(num(req.params.id) || 0);
-  const mine = cert && cert.user_id === req.user.id && cert.status === 'issued';
-  if (!cert || !(req.user.role === 'admin' || mine)) return errorPage(req, res, 404, req.t('file.notfound'));
-  const user = db.prepare('SELECT name FROM users WHERE id=?').get(cert.user_id);
-  const course = db.prepare('SELECT * FROM courses WHERE id=?').get(cert.course_id);
-  const base = (process.env.BASE_URL || `${req.protocol}://${req.headers.host}`).replace(/\/$/, '');
-  const buf = await certpdf.build({
-    cert, user, course, lang: ['pt', 'es', 'en'].includes(course.lang) ? course.lang : 'pt',
-    platform: getSetting('platform_name', 'Academia Unicert Global'),
-    signerName: getSetting('signer_name', ''), signerTitle: getSetting('signer_title', ''),
-    verifyUrl: `${base}/verificar/${cert.code}`,
-  });
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `${req.query.baixar ? 'attachment' : 'inline'}; filename="certificado-${cert.code}.pdf"`);
-  res.setHeader('Cache-Control', 'private, no-store');
-  res.send(buf);
 });
 
 // ---- Fórum ----

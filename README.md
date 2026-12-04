@@ -139,7 +139,7 @@ Testes: `node tests/smoke.js` (fluxo geral) e `node tests/smoke-content.js` (mó
 
 - **Foto de perfil:** cada utilizador envia a sua foto em *Minha conta* (JPG/PNG/WebP, recorte quadrado automático, máx. 5 MB). Aparece na barra, no menu, no fórum e nas listas. Só o próprio, a equipa e colegas do mesmo curso a veem.
 - **Presença na plataforma:** `Admin → Presença` mostra, por aluno, os dias com acesso e o tempo online (filtro por datas e curso, ficha dia a dia, CSV). O tempo conta enquanto a aba está aberta e visível (sinal a cada 30 s). A presença em aulas ao vivo continua a ser marcada em cada aula ao vivo.
-- **Contactar o tutor:** em `Admin → Configurações` preencha nome, WhatsApp, telefone e e-mail do tutor. O botão verde aparece para os alunos em todas as páginas (deixe vazio para esconder).
+- **Contactar o tutor:** o botão verde aparece para os alunos em todas as páginas. Por defeito usa o contacto da Unicert Global (WhatsApp +595 987 560 731, info@unicertglobal.org); pode mudar em `Admin → Configurações`.
 - **Minhas aulas:** é a página inicial do aluno (cursos, progresso, retomar, próximas aulas ao vivo).
 - **Nova matrícula:** `Admin → Matrículas → Nova matrícula` (aluno novo com WhatsApp, ou liberar cursos a aluno existente; regista o pagamento e gera o acesso).
 - **Selos das normas:** as imagens em `public/seals/` são usadas nas capas dos cursos (pela etiqueta da capa, ex. "ISO 9001") e no ecrã de login. O mapa está em `lib/seals.js`.
@@ -151,6 +151,6 @@ Testes: `node tests/smoke.js` (fluxo geral) e `node tests/smoke-content.js` (mó
 - **E-mail (opcional):** defina `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE=1` (porta 465) e `MAIL_FROM="Academia Unicert Global <info@unicertglobal.org>"` no serviço. Em *Configurações* há o estado do envio, o e-mail da equipa para avisos e um botão de teste. Sem SMTP tudo funciona na mesma, só que sem e-mails.
 - **Recuperar senha:** "Esqueci a minha senha" no login (link de 1 h, uso único) e, na ficha do aluno, "Gerar link para o aluno criar a senha" (24 h), que funciona mesmo sem SMTP e pode ser enviado por WhatsApp.
 - **Alunos parados:** *Presença* avisa quem não entra há 7+ dias, com botão de WhatsApp.
-- **Certificado PDF:** botão "PDF" na lista de certificados e na ficha; o aluno baixa o seu depois de emitido. Idioma segue o do curso. Configure quem assina em *Configurações*.
+- **Certificados:** a plataforma NÃO emite o certificado. A equipa emite-o fora (com o seu modelo) e regista aqui o código, para o QR e o verificador público (`/verificar`) confirmarem a autenticidade.
 - **Capas:** cursos sem selo usam ilustrações originais por categoria (`public/covers/`).
 - Testes novos: `tests/smoke-mail.js` (precisa do servidor com `SMTP_HOST=127.0.0.1 SMTP_PORT=2599`) e `tests/smoke-extras.js` ampliado.

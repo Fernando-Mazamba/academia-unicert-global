@@ -63,14 +63,6 @@ function png() {
   await admin.post('/admin/alunos', { name: 'Parado Silva', email: 'parado@teste.com', password: 'Aluno12345', phone: '+595 981 000 111', course: cid });
   r = await admin.get('/admin/presenca'); ok(r.text.includes('sem entrar há 7 dias') && r.text.includes('Parado Silva') && r.text.includes('wa.me/595981000111'), 'alerta de alunos parados com WhatsApp');
   r = await admin.get('/admin/presenca?parados=1'); ok(r.text.includes('Parado Silva') && !r.text.includes('Extra Aluno'), 'filtro "só parados"');
-  // certificado em PDF
-  r = await admin.post('/admin/certificados/registrar', { user_id: sid, course_id: cid, hours: '20 horas', issued_on: '2026-12-04' }); ok(r.loc.includes('/admin/certificados/'), 'certificado registado');
-  r = await admin.get('/admin/certificados'); const certId = (r.text.match(/\/certificado\/(\d+)\/pdf/) || [])[1]; ok(!!certId, 'lista tem botão PDF');
-  const pdf = await fetch(BASE + '/certificado/' + certId + '/pdf', { headers: { Cookie: s.cookie() } }); const pb = Buffer.from(await pdf.arrayBuffer());
-  ok(pdf.status === 200 && pdf.headers.get('content-type') === 'application/pdf' && pb.slice(0, 5).toString() === '%PDF-' && pb.length > 10000, 'aluno dono baixa o certificado em PDF');
-  r = await s.get('/aluno/curso/' + cid); ok(r.text.includes('/certificado/' + certId + '/pdf'), 'botão de PDF na página do curso');
-  const o2 = client(); await o2.post('/login', { email: 'parado@teste.com', password: 'Aluno12345' }); r = await o2.get('/certificado/' + certId + '/pdf'); ok(r.status === 404, 'outro aluno não baixa o certificado');
-  r = await anon.get('/certificado/' + certId + '/pdf'); ok(r.status === 302, 'visitante não baixa o certificado');
   console.log(fails ? `\n${fails} FALHA(S)` : '\nTUDO CERTO');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

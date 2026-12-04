@@ -194,7 +194,7 @@ r.get('/curso/:id', (req, res) => {
         <div class="card stack"><strong>${t('f.title')}</strong>
           <a class="btn" href="/forum/curso/${id}">${t('c.open')}</a></div>
         ${cert && (s.completed || cert.status === 'issued') ? html`<div class="card stack"><strong>${cert.status === 'issued' ? t('cert.issued') : t('done.title')}</strong><span class="small">${cert.status === 'issued' ? t('cert.issued.msg') : t('done.msg')}</span>${cert.final_grade !== null && cert.final_grade !== undefined ? html`<span class="muted small">${t('cert.grade', { g: cert.final_grade })}</span>` : ''}
-          ${cert.status === 'issued' ? html`<span class="small">${t('done.code')}: <code>${cert.code}</code></span><a class="small" href="/verificar/${cert.code}" target="_blank" rel="noopener">${t('login.verify')}</a><a class="btn primary small" href="/certificado/${cert.id}/pdf?baixar=1">${t('cert.pdf')}</a>` : ''}</div>` : ''}
+          ${cert.status === 'issued' ? html`<span class="small">${t('done.code')}: <code>${cert.code}</code></span><a class="small" href="/verificar/${cert.code}" target="_blank" rel="noopener">${t('login.verify')}</a>` : ''}</div>` : ''}
       </aside>
     </div>`,
   }));

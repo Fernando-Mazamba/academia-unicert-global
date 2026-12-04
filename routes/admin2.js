@@ -6,6 +6,7 @@ const multer = require('multer');
 const { db, getSetting, setSetting, UPLOAD_DIR } = require('../lib/db');
 const { num, colorOk } = require('../lib/data');
 const mail = require('../lib/mail');
+const { tutor } = require('../lib/tutor');
 const { html, page, errorPage, fmtDateTime, fmtDate, embedFor } = require('../lib/views');
 
 module.exports = function (r, { money, bad, okTo, str, emailOk, CURRENCIES }) {
@@ -429,14 +430,11 @@ module.exports = function (r, { money, bad, okTo, str, emailOk, CURRENCIES }) {
         <div class="field"><label for="pn">Nome da plataforma</label><input id="pn" name="platform_name" type="text" value="${getSetting('platform_name', 'Academia Unicert Global')}" required></div>
         <div class="field"><label for="sc">Contato de suporte (aparece no rodapé)</label><input id="sc" name="support_contact" type="text" value="${getSetting('support_contact', '')}" placeholder="WhatsApp +000 000 000 000 · suporte@seudominio.com"></div>
         <h2 style="margin-top:22px">Tutor (botão "Contactar o tutor")</h2>
-        <p class="muted small">Aparece para os alunos em todas as páginas. Deixe tudo em branco para esconder o botão.</p>
-        <div class="field"><label for="tn">Nome do tutor</label><input id="tn" name="tutor_name" type="text" maxlength="100" value="${getSetting('tutor_name', '')}"></div>
-        <div class="field"><label for="tw">WhatsApp (com código do país, só números)</label><input id="tw" name="tutor_whatsapp" type="text" inputmode="tel" maxlength="30" value="${getSetting('tutor_whatsapp', '')}" placeholder="595981123456"></div>
-        <div class="field"><label for="tp">Telefone para mostrar (opcional)</label><input id="tp" name="tutor_phone" type="text" maxlength="40" value="${getSetting('tutor_phone', '')}" placeholder="+595 981 123 456"></div>
-        <div class="field"><label for="te">E-mail do tutor</label><input id="te" name="tutor_email" type="email" maxlength="120" value="${getSetting('tutor_email', '')}"></div>
-        <h2 style="margin-top:22px">Certificado em PDF</h2>
-        <div class="grid2"><div class="field"><label for="sn">Nome de quem assina</label><input id="sn" name="signer_name" type="text" maxlength="100" value="${getSetting('signer_name', '')}"></div>
-        <div class="field"><label for="st">Cargo</label><input id="st" name="signer_title" type="text" maxlength="100" value="${getSetting('signer_title', '')}" placeholder="Diretor Académico"></div></div>
+        <p class="muted small">Aparece para os alunos em todas as páginas. Por defeito mostra o contacto da Unicert Global. Apague tudo e salve para esconder o botão.</p>
+        <div class="field"><label for="tn">Nome do tutor</label><input id="tn" name="tutor_name" type="text" maxlength="100" value="${tutor('tutor_name')}"></div>
+        <div class="field"><label for="tw">WhatsApp (com código do país, só números)</label><input id="tw" name="tutor_whatsapp" type="text" inputmode="tel" maxlength="30" value="${tutor('tutor_whatsapp')}" placeholder="595981123456"></div>
+        <div class="field"><label for="tp">Telefone para mostrar (opcional)</label><input id="tp" name="tutor_phone" type="text" maxlength="40" value="${tutor('tutor_phone')}" placeholder="+595 981 123 456"></div>
+        <div class="field"><label for="te">E-mail do tutor</label><input id="te" name="tutor_email" type="email" maxlength="120" value="${tutor('tutor_email')}"></div>
         <h2 style="margin-top:22px">E-mails automáticos</h2>
         <p class="muted small">Estado do envio (SMTP): ${mail.enabled() ? html`<span class="badge ok">configurado</span>` : html`<span class="badge warn">não configurado</span>`}${mail.enabled() ? '' : ' — veja o README (variáveis SMTP_*). Sem isto, a recuperação de senha por e-mail fica desligada e use o link manual na ficha do aluno.'}</p>
         <div class="field"><label for="ne">E-mail da equipa para avisos (novos pedidos de matrícula)</label><input id="ne" name="notify_email" type="email" maxlength="120" value="${getSetting('notify_email', '')}"></div>
@@ -456,8 +454,6 @@ module.exports = function (r, { money, bad, okTo, str, emailOk, CURRENCIES }) {
     setSetting('platform_name', str(b.platform_name, 80) || 'Academia Unicert Global');
     setSetting('support_contact', str(b.support_contact, 200));
     setSetting('notify_email', emailOk(str(b.notify_email, 120)) ? str(b.notify_email, 120) : '');
-    setSetting('signer_name', str(b.signer_name, 100));
-    setSetting('signer_title', str(b.signer_title, 100));
     setSetting('tutor_name', str(b.tutor_name, 100));
     setSetting('tutor_whatsapp', str(b.tutor_whatsapp, 30).replace(/[^\d]/g, ''));
     setSetting('tutor_phone', str(b.tutor_phone, 40));
