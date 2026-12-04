@@ -26,6 +26,8 @@ app.use((req, res, next) => {
   next();
 });
 
+app.get('/favicon.ico', (req, res) => res.redirect(301, '/static/favicon.svg'));
+app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nAllow: /verificar\nDisallow: /\n'));
 app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 app.use(express.urlencoded({ extended: false, limit: '300kb' }));
 app.use(require('./lib/i18n').middleware);

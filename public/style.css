@@ -489,3 +489,19 @@ details.tutor{background:none;border:0;padding:0;box-shadow:none;margin:0}
 .enroll-forms{max-width:860px}
 .course-picks label{display:flex;align-items:baseline;gap:8px;line-height:1.35;padding:3px 0}
 .filters .field{flex:0 1 auto}.filters select{min-width:240px;width:auto}
+
+/* ===== v6: revisão de interface ===== */
+main.wrap{min-width:0;max-width:100%}
+.row{flex-wrap:wrap}
+.table-wrap{max-width:100%}
+.table-wrap table{min-width:520px}
+@media (max-width:600px){
+  .kpis{grid-template-columns:1fr 1fr;gap:12px}
+  .kpi{padding:14px 14px}
+  .kpi b{font-size:1.5rem}
+  body.has-side .stats,.stats{grid-template-columns:1fr 1fr}
+  .filters .field,.filters select{min-width:0;width:100%;flex:1 1 100%}
+  .filters .btn{width:100%}
+}
+.profile-card,.photo-form,.photo-row,.photo-actions{min-width:0;max-width:100%}
+@media (max-width:600px){.profile-card{padding:20px 16px}.profile-head h2{font-size:1.15rem;word-break:break-word}.profile-head p{word-break:break-all}.photo-actions .btn{flex:1 1 auto}}
