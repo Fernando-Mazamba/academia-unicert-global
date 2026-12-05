@@ -1,0 +1,11 @@
+Options -Indexes
+RewriteEngine On
+# ficheiros reais (css, js, imagens) são servidos diretamente; o resto vai para o PHP
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteRule ^ index.php [L,QSA]
+# uploads grandes (vídeos)
+php_value upload_max_filesize 500M
+php_value post_max_size 510M
+php_value max_execution_time 300
